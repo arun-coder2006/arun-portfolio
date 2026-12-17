@@ -1,0 +1,26 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Arun R | Computer Science Graduate Portfolio</title>
+<meta name="description" content="Arun R, Computer Science graduate skilled in Python, Django and data science. Explore my work in an interactive slingshot game.">
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@500;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/css/style.css">
+</head>
+<body>
+<div id="hud"><h1>Arun R</h1><p>Shoot a target to open it.</p></div>
+<nav id="nav"><div class="links"><a href="#home" data-home="true">Home</a><a href="#about" data-pg="about">About</a><a href="#work" data-pg="work">Work</a><a href="#skills" data-pg="skills">Skills</a><a href="#contact" data-pg="contact">Contact</a></div><div class="nav-actions"><button id="menu-toggle" aria-label="Open navigation menu" aria-expanded="false">☰</button><button id="theme-toggle" type="button" aria-label="Switch to dark mode" title="Toggle light and dark mode">☾</button></div></nav>
+<button id="mute" aria-label="Toggle sound">🔊</button>
+<button id="play-home" type="button" aria-label="Back to home page">← Back to Home</button>
+<div id="tip">Pull down, aim along the dots, let go</div>
+<div id="panel"><div class="bg"><i></i><i></i><i></i><i></i><i></i><i></i></div><div id="card"><button id="close" type="button" aria-label="Back to play screen">← Back to Play</button><h2 id="t"></h2><div id="b"></div><div id="l"></div></div></div>
+<div id="title"><img id="av" class="avatar" alt="Cartoon avatar of Arun R"><h1>Arun R</h1><p>Computer Science graduate building with Python and Django. Hit a target to explore my work.</p><button id="start">Explore Me</button><div id="hint">No time to play? Use the menu above to jump to any section.</div></div>
+<div id="rip"><i style="--k:0"></i><i style="--k:1"></i><i style="--k:2"></i><i style="--k:3"></i></div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="assets/js/supabase-config.js"></script>
+<script src="assets/js/portfolio-db.js"></script>
+<script src="assets/js/script.js?v=20261217"></script>
+</body>
+</html>
