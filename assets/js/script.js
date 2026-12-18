@@ -143,12 +143,32 @@ function layout(){const a=innerWidth/innerHeight,spread=a<1?3.3:a<1.5?4.4:5.2,ra
  cam.aspect=a;cam.fov=clamp(2*Math.atan(Math.tan(Math.atan(half/d))/a)*180/Math.PI,50,75);baseFov=cam.fov;cam.updateProjectionMatrix();ren.setSize(innerWidth,innerHeight);
  STATIONS.forEach(s=>{s.g.position.x=s.i*spread;s.fg.scale.setScalar(rad/1.7);s.r=rad+.1})}
 // slingshot
-const wood=new THREE.MeshStandardMaterial({color:0x8a5a3b,roughness:.85}),dark=new THREE.MeshStandardMaterial({color:0x2a2233,roughness:.9});
+const woodCanvas=document.createElement('canvas');woodCanvas.width=128;woodCanvas.height=256;
+const woodCtx=woodCanvas.getContext('2d'),woodGradient=woodCtx.createLinearGradient(0,0,128,0);
+woodGradient.addColorStop(0,'#704125');woodGradient.addColorStop(.24,'#aa6a3d');woodGradient.addColorStop(.5,'#85502f');woodGradient.addColorStop(.76,'#b87843');woodGradient.addColorStop(1,'#63381f');
+woodCtx.fillStyle=woodGradient;woodCtx.fillRect(0,0,128,256);
+for(let i=0;i<48;i++){const x=(i*37)%128;woodCtx.beginPath();woodCtx.moveTo(x,0);woodCtx.bezierCurveTo(x+8,68,x-7,174,x+4,256);woodCtx.strokeStyle=i%3?'rgba(53,26,13,.24)':'rgba(255,206,142,.28)';woodCtx.lineWidth=i%5===0?1.5:.65;woodCtx.stroke()}
+woodCtx.save();woodCtx.translate(39,91);woodCtx.scale(.48,1.45);for(let r=5;r<19;r+=3){woodCtx.beginPath();woodCtx.ellipse(0,0,r,r*.62,0,0,Math.PI*2);woodCtx.strokeStyle='rgba(62,30,15,.28)';woodCtx.lineWidth=1.2;woodCtx.stroke()}woodCtx.restore();
+const woodTexture=new THREE.CanvasTexture(woodCanvas);woodTexture.wrapS=woodTexture.wrapT=THREE.RepeatWrapping;woodTexture.anisotropy=ren.capabilities.getMaxAnisotropy();
+const wood=new THREE.MeshPhysicalMaterial({map:woodTexture,bumpMap:woodTexture,bumpScale:.018,roughness:.3,metalness:0,clearcoat:.78,clearcoatRoughness:.2});
+const leather=new THREE.MeshStandardMaterial({color:0x493024,roughness:.52});
 const fork=new THREE.Group();fork.position.set(0,0,6);
-const stem=new THREE.Mesh(new THREE.CylinderGeometry(.13,.19,1.4,10),wood);stem.position.y=.7;
-[[-.32,.32],[.32,-.32]].forEach(([x,r])=>{const a=new THREE.Mesh(new THREE.CylinderGeometry(.08,.12,.95,10),wood);a.position.set(x,1.78,0);a.rotation.z=r;const k=new THREE.Mesh(new THREE.SphereGeometry(.1,10,8),wood);k.position.set(x*1.5,2.26,0);fork.add(a,k)});
-const wrap=new THREE.Mesh(new THREE.CylinderGeometry(.2,.2,.45,12),dark);wrap.position.y=.6;
-fork.add(stem,wrap);fork.traverse(o=>{if(o.isMesh)o.castShadow=true});scene.add(fork);
+function branch(points,base,tip){
+ const curve=new THREE.CatmullRomCurve3(points.map(p=>new THREE.Vector3(p[0],p[1],p[2]))),segments=36,sides=16,frames=curve.computeFrenetFrames(segments,false),vertices=[],uvs=[],indices=[];
+ for(let i=0;i<=segments;i++){const t=i/segments,center=curve.getPointAt(t),radius=(tip+(base-tip)*Math.pow(1-t,.85))*(1+.05*Math.sin(t*Math.PI));
+  for(let j=0;j<=sides;j++){const angle=j/sides*Math.PI*2,normal=frames.normals[i],binormal=frames.binormals[i];vertices.push(center.x+radius*(Math.cos(angle)*normal.x+Math.sin(angle)*binormal.x),center.y+radius*(Math.cos(angle)*normal.y+Math.sin(angle)*binormal.y),center.z+radius*(Math.cos(angle)*normal.z+Math.sin(angle)*binormal.z));uvs.push(j/sides,t)}
+ }
+ for(let i=0;i<segments;i++)for(let j=0;j<sides;j++){const a=i*(sides+1)+j,b=a+sides+1;indices.push(a,b,a+1,b,b+1,a+1)}
+ const geometry=new THREE.BufferGeometry();geometry.setAttribute('position',new THREE.Float32BufferAttribute(vertices,3));geometry.setAttribute('uv',new THREE.Float32BufferAttribute(uvs,2));geometry.setIndex(indices);geometry.computeVertexNormals();
+ const mesh=new THREE.Mesh(geometry,wood);mesh.castShadow=true;mesh.receiveShadow=true;fork.add(mesh);
+}
+branch([[0,.06,0],[.015,.38,0],[-.02,.72,0],[0,1.03,0],[0,1.3,0]],.22,.15);
+branch([[0,.96,0],[-.08,1.24,0],[-.28,1.48,0],[-.43,1.78,0],[-.5,2.3,0]],.17,.085);
+branch([[0,.96,0],[.08,1.24,0],[.28,1.48,0],[.43,1.78,0],[.5,2.3,0]],.17,.085);
+const joint=new THREE.Mesh(new THREE.SphereGeometry(.19,24,18),wood);joint.position.set(0,1.08,0);fork.add(joint);
+const wrap=new THREE.Mesh(new THREE.CylinderGeometry(.19,.2,.46,24),leather);wrap.position.y=.53;fork.add(wrap);
+for(const y of [.32,.74]){const seam=new THREE.Mesh(new THREE.TorusGeometry(.19,.012,8,24),leather);seam.rotation.x=Math.PI/2;seam.position.y=y;fork.add(seam)}
+fork.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true}});scene.add(fork);
 const sg=new THREE.IcosahedronGeometry(.22,1),sp=sg.attributes.position;
 for(let i=0;i<sp.count;i++){const x=sp.getX(i),y=sp.getY(i),z=sp.getZ(i),k=1+(Math.abs(Math.sin(x*91.3+y*47.7+z*13.1)*43758.5)%1)*.18;sp.setXYZ(i,x*k,y*k*.9,z*k)}
 sg.computeVertexNormals();
@@ -199,7 +219,7 @@ const nav=P('nav'),menuToggle=P('menu-toggle');
 menuToggle.addEventListener('click',()=>{const expanded=nav.classList.toggle('menu-open');menuToggle.setAttribute('aria-expanded',String(expanded));menuToggle.textContent=expanded?'✕':'☰';menuToggle.setAttribute('aria-label',expanded?'Close navigation menu':'Open navigation menu')});
 nav.querySelectorAll('.links a').forEach(a=>a.addEventListener('click',()=>{nav.classList.remove('menu-open');menuToggle.setAttribute('aria-expanded','false');menuToggle.textContent='☰';menuToggle.setAttribute('aria-label','Open navigation menu')}));
 const themeToggle=P('theme-toggle');
-function applyTheme(theme){document.documentElement.dataset.theme=theme;const dark=theme==='dark';setSceneTheme(dark);themeToggle.textContent=dark?'☀':'☾';themeToggle.setAttribute('aria-label',dark?'Switch to light mode':'Switch to dark mode');themeToggle.title=dark?'Switch to light mode':'Switch to dark mode'}
+function applyTheme(theme){document.documentElement.dataset.theme=theme;const dark=theme==='dark';setSceneTheme(dark);themeToggle.setAttribute('aria-checked',String(dark));themeToggle.title=dark?'Switch to light mode':'Switch to dark mode'}
 let savedTheme='light';try{savedTheme=localStorage.getItem('portfolio-theme')||'light'}catch(e){}applyTheme(savedTheme);
 themeToggle.addEventListener('click',()=>{const next=document.documentElement.dataset.theme==='dark'?'light':'dark';applyTheme(next);try{localStorage.setItem('portfolio-theme',next)}catch(e){}});
 addEventListener('hashchange',()=>{const t=STATIONS.find(x=>keyOf(x)===location.hash.slice(1));if(t)showPage(t,innerWidth/2,innerHeight/2,'smooth');else if(panel.style.display==='flex')closeP()});const rip=P('rip');function ripple(x,y){rip.style.setProperty('--rx',x+'px');rip.style.setProperty('--ry',y+'px');rip.style.display='block';rip.classList.remove('go');void rip.offsetWidth;rip.classList.add('go');setTimeout(()=>{rip.style.display='none'},1800)}const setHash=h=>{try{history.replaceState(null,'','#'+h)}catch(e){}},clearHash=()=>{try{history.replaceState(null,'',location.pathname+location.search)}catch(e){}};function stagger(){P('b').querySelectorAll('.hero,.cx,.stat,.it,.sec>h3,.tile').forEach((el,i)=>{el.classList.add('rise');el.style.setProperty('--i',Math.min(i,16))})}P('mute').onclick=()=>{muted=!muted;if(master)master.gain.value=muted?0:.6;P('mute').textContent=muted?'🔇':'🔊'};
